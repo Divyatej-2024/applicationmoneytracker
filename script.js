@@ -207,7 +207,7 @@ function renderDashboard() {
 
 function renderMonthlyBreakdown() {
   const { months, categoryList } = getMonthlyRecords();
-  const maxNet = Math.max(...months.map((month) => month.net), 100);
+  const maxNet = Math.max(...months.map((month) => Math.abs(month.net)), 100);
   const monthNodes = months.map((month) => {
     const width = Math.abs(month.net) / maxNet * 100;
     return `
@@ -272,7 +272,7 @@ function renderForms() {
   el.notificationFrequency.value = settings.notificationFrequency;
   el.notificationTime.value = settings.notificationTime;
 
-  const permissionText = Notification.permission === 'granted' ? 'Notifications are enabled.' : 'Notifications permission has not been granted.';
+  const permissionText = 'Notification' in window && Notification.permission === 'granted' ? 'Notifications are enabled.' : 'Notifications permission has not been granted.';
   el.notificationStatus.textContent = `${permissionText} Reminder ${settings.notificationFrequency} at ${settings.notificationTime}.`;
 
   if (!el.transactionDate.value) {
@@ -302,7 +302,7 @@ function resetTransactionForm() {
 function handleTransactionSubmit(event) {
   event.preventDefault();
   const amountValue = Number(el.transactionAmount.value);
-  if (!amountValue || amountValue <= 0) {
+  if (!Number.isFinite(amountValue) || amountValue <= 0) {
     alert('Enter a valid amount.');
     return;
   }
@@ -373,7 +373,7 @@ function handleGoalSubmit(event) {
   const notificationFrequency = el.notificationFrequency.value;
   const notificationTime = el.notificationTime.value;
 
-  if (!goalValue || goalValue <= 0 || !weeklyValue || weeklyValue <= 0) {
+  if (!Number.isFinite(goalValue) || goalValue <= 0 || !Number.isFinite(weeklyValue) || weeklyValue <= 0) {
     alert('Enter valid goal and weekly target values.');
     return;
   }
@@ -442,9 +442,8 @@ function shouldSendAlert() {
   }
 
   if (settings.notificationFrequency === 'weekly') {
-    const sameDay = now.getDay() === last.getDay();
     const weekPassed = now - last >= getNotificationInterval();
-    return !sameDay && weekPassed;
+    return weekPassed;
   }
 
   return false;
