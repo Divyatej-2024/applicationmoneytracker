@@ -5,9 +5,17 @@
   "description": "Static personal money tracker built with HTML, CSS, and JavaScript.",
   "scripts": {
     "start": "echo \"Open index.html in a browser or run a local HTTP server from this directory\"",
-    "build": "echo \"No build required for static HTML app\""
+    "build": "echo \"No build required for static HTML app\"",
+    "test": "node --test tests/*.test.js"
   },
-  "keywords": ["money", "tracker", "static", "html", "css", "javascript"],
+  "keywords": [
+    "money",
+    "tracker",
+    "static",
+    "html",
+    "css",
+    "javascript"
+  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/Divyatej-2024/applicationmoneytracker.git"

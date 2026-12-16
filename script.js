@@ -225,7 +225,7 @@ function renderMonthlyBreakdown() {
   const categoryNodes = categoryList.length
     ? `<div style="margin-top: 16px;"><strong>Top expense categories</strong>${categoryList
         .map(
-          (entry) => `<div class="month-header"><span>${entry[0]}</span><span>${formatCurrency(entry[1])}</span></div>`,
+          (entry) => `<div class="month-header"><span>${escapeHtml(entry[0])}</span><span>${formatCurrency(entry[1])}</span></div>`,
         )
         .join('')}</div>`
     : '<p>No category spending yet.</p>';
@@ -240,6 +240,12 @@ function renderWeeklyTracker() {
   el.weeklyProgress.textContent = `${Math.round(weekly.progress)}%`;
 }
 
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, character => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[character]);
+}
+
 function renderTransactions() {
   const rows = transactions
     .slice()
@@ -248,13 +254,13 @@ function renderTransactions() {
       return `
         <tr>
           <td>${new Date(transaction.date).toLocaleDateString('en-GB')}</td>
-          <td>${transaction.description || '-'}</td>
-          <td>${transaction.category}</td>
-          <td>${transaction.type}</td>
+          <td>${escapeHtml(transaction.description || '-')}</td>
+          <td>${escapeHtml(transaction.category)}</td>
+          <td>${escapeHtml(transaction.type)}</td>
           <td>${formatCurrency(transaction.amount)}</td>
           <td>
-            <button type="button" data-action="edit" data-id="${transaction.id}">Edit</button>
-            <button type="button" data-action="delete" data-id="${transaction.id}">Delete</button>
+            <button type="button" data-action="edit" data-id="${escapeHtml(transaction.id)}">Edit</button>
+            <button type="button" data-action="delete" data-id="${escapeHtml(transaction.id)}">Delete</button>
           </td>
         </tr>`;
     })
@@ -470,7 +476,7 @@ function sendAutoAlert() {
     return;
   }
 
-  if (Notification.permission === 'granted') {
+  if ('Notification' in window && Notification.permission === 'granted') {
     new Notification('Savings reminder', { body: message, icon: 'icon.svg' });
   } else {
     alert(message);
@@ -506,7 +512,7 @@ function requestNotificationPermission() {
 
   Notification.requestPermission().then((permission) => {
     if (permission === 'granted') {
-      alert('Notification permission granted. You will receive reminders when the app is open or in the background.');
+      alert('Notification permission granted. Reminders can appear while the app is open. Background delivery is not guaranteed.');
     } else {
       alert('Notification permission denied. You can still save reminder settings, but notifications will not appear.');
     }
@@ -588,7 +594,18 @@ async function subscribeToPushNotifications(registration) {
 }
 
 function init() {
-  loadData();
+  try {
+    loadData();
+    if (!Array.isArray(transactions) || transactions.some(t => !t || typeof t.amount !== 'number' || !Number.isFinite(t.amount) || !['income', 'expense'].includes(t.type))) throw new Error('Invalid stored transactions');
+    if (!settings || typeof settings !== 'object' || Array.isArray(settings)) throw new Error('Invalid stored settings');
+  } catch {
+    const message = document.createElement('p');
+    message.setAttribute('role', 'alert');
+    message.textContent = 'Stored data could not be loaded. Your records have not been overwritten. Back up browser storage before attempting recovery.';
+    document.body.prepend(message);
+    document.querySelectorAll('form button, form input, form select').forEach(element => { element.disabled = true; });
+    return;
+  }
   renderAll();
   scheduleAutoAlerts();
 
