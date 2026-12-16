@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'money-tracker-cache-v1';
+﻿const CACHE_NAME = 'money-tracker-cache-v2';
 const ASSETS = ['./', './index.html', './styles.css', './script.js', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -13,7 +13,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((cacheNames) =>
       Promise.all(
         cacheNames.map((cacheName) => {
-          if (cacheName !== CACHE_NAME) {
+          if (cacheName.startsWith('money-tracker-cache-') && cacheName !== CACHE_NAME) {
             return caches.delete(cacheName);
           }
         }),
@@ -24,7 +24,7 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') {
+  if (event.request.method !== 'GET' || new URL(event.request.url).origin !== self.location.origin) {
     return;
   }
 
@@ -42,7 +42,7 @@ self.addEventListener('fetch', (event) => {
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseToCache));
           return networkResponse;
         })
-        .catch(() => caches.match('./index.html'));
+        .catch(() => event.request.mode === 'navigate' ? caches.match('./index.html') : Response.error());
     }),
   );
 });
@@ -62,7 +62,7 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil(
     self.clients.matchAll({ type: 'window' }).then((clientList) => {
       for (const client of clientList) {
-        if (client.url === '/' && 'focus' in client) {
+        if (new URL(client.url).origin === self.location.origin && 'focus' in client) {
           return client.focus();
         }
       }
