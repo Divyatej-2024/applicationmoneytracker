@@ -250,3 +250,21 @@ td button {
     align-items: flex-start;
   }
 }
+
+/* v2.0 — accessible controls and compact layouts */
+:where(button, input, select, textarea, a):focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 3px;
+}
+.card { border-radius: 20px; }
+.stat-value, #total-income, #total-expenses, #current-balance { font-variant-numeric: tabular-nums; }
+button { min-height: 44px; }
+@media (max-width: 720px) {
+  .app-shell { padding: 16px; }
+  .stats-panel { grid-template-columns: minmax(0, 1fr); }
+  .hero-actions { flex-wrap: wrap; }
+  .card { min-width: 0; padding: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
